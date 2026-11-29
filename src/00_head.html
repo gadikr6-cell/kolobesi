@@ -1,0 +1,301 @@
+<title>Koloběsi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-bleed 3D canvas, HUD pinned to the four corners, shop panels slide in from the right like a tuning garage. */
+:root{
+  --ink:#0b0d12; --panel:rgba(12,14,20,.9); --panel2:rgba(22,25,34,.92); --line:rgba(255,255,255,.09);
+  --chalk:#f1eee6; --mute:#8d95a5; --sodium:#ff8a1f; --sodium2:#ffb35c; --neon:#3ee6ff; --bail:#ff3b5c; --good:#59e38f;
+  --f-display:"Anton","Impact","Arial Narrow",sans-serif;
+  --f-ui:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--chalk);font-family:var(--f-body)}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none}
+#game canvas{display:block;width:100%;height:100%;touch-action:none}
+body{touch-action:none;-webkit-user-select:none;user-select:none}
+.hud{position:fixed;pointer-events:none;z-index:5;font-family:var(--f-ui);text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.hidden{display:none!important}
+button{font-family:var(--f-ui)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sodium);outline-offset:2px}
+
+#hudTL{top:calc(14px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px))}
+#score{font-family:var(--f-display);font-size:38px;letter-spacing:.02em;line-height:1}
+#score small{font-family:var(--f-ui);font-size:13px;letter-spacing:.18em;color:var(--mute);display:block;margin-bottom:2px}
+#pname{margin-top:2px;font-size:14px;letter-spacing:.1em;color:var(--chalk);text-transform:uppercase}
+.nametag{position:absolute;transform:translate(-50%,-100%);font-family:var(--f-ui);font-weight:700;font-size:13px;letter-spacing:.06em;color:#fff;background:rgba(10,12,18,.6);padding:1px 7px;border-radius:3px;white-space:nowrap;pointer-events:none}
+.nametag.dog{color:#ffd23f}.nametag.friend{color:#3ee6ff}
+#loc{margin-top:6px;font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--sodium2)}
+#hudTR{top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.chip{display:inline-flex;gap:8px;align-items:center;background:rgba(10,12,18,.55);border:1px solid var(--line);padding:4px 10px;border-radius:3px;font-size:15px;letter-spacing:.06em}
+.chip b{font-weight:700;color:var(--sodium2)}
+#promile.drunk b{color:var(--bail)}
+#hudBR{bottom:calc(18px + env(safe-area-inset-bottom,0px));right:max(20px,env(safe-area-inset-right,0px));text-align:right}
+#speed{font-family:var(--f-display);font-size:64px;line-height:.9;font-variant-numeric:tabular-nums}
+#speed span{font-family:var(--f-ui);font-size:16px;color:var(--mute);letter-spacing:.15em;margin-left:4px}
+#rideName{font-size:15px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+#mini{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:190px;height:190px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.18);box-shadow:0 6px 30px rgba(0,0,0,.5)}
+#mini canvas{width:100%;height:100%;display:block}
+#miniHint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.7)}
+#combo{left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);text-align:center;width:min(90vw,900px)}
+#comboTricks{font-size:20px;font-weight:600;letter-spacing:.04em;color:var(--chalk);min-height:24px}
+#comboScore{font-family:var(--f-display);font-size:44px;color:var(--sodium);line-height:1.05}
+#comboScore em{font-style:normal;color:var(--chalk);font-size:30px}
+#balance{left:50%;top:58%;transform:translateX(-50%);width:260px;height:14px;border:2px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(0,0,0,.35)}
+#balance i{position:absolute;top:-6px;width:6px;height:22px;background:var(--sodium);left:50%;margin-left:-3px;border-radius:2px;box-shadow:0 0 10px var(--sodium)}
+#balance::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.4)}
+#prompt{pointer-events:auto;left:50%;top:66%;transform:translateX(-50%);font-size:22px;letter-spacing:.08em;background:rgba(10,12,18,.7);padding:8px 18px;border-left:3px solid var(--sodium);text-transform:uppercase}
+#prompt kbd,.kbd{font-family:var(--f-ui);display:inline-block;min-width:22px;padding:0 6px;border:1px solid rgba(255,255,255,.5);border-bottom-width:3px;border-radius:4px;margin-right:6px;text-align:center;font-weight:700}
+#toasts{left:50%;top:22%;transform:translateX(-50%);text-align:center}
+.toast{font-family:var(--f-display);font-size:46px;letter-spacing:.03em;animation:pop 1.6s ease-out forwards;white-space:nowrap}
+.toast.bail{color:var(--bail)}.toast.good{color:var(--good)}.toast.info{font-family:var(--f-ui);font-size:24px;color:var(--chalk);letter-spacing:.06em}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#bubbles{inset:0}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:var(--chalk);color:var(--ink);font-family:var(--f-ui);font-weight:700;font-size:16px;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-6px;border:6px solid transparent;border-top-color:var(--chalk);border-bottom:0;margin-left:-6px}
+#helpHint{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.12em;color:rgba(255,255,255,.55)}
+#crosshair{left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid rgba(255,255,255,.7);border-radius:50%}
+#drunkFx{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 45%,rgba(60,0,40,.55));opacity:0;transition:opacity .5s}
+#radio{position:fixed;z-index:6;top:calc(70px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;font-family:var(--f-ui);text-shadow:0 2px 10px rgba(0,0,0,.7);transition:opacity .8s;--rc:#ff8a1f}
+#radio.fadeout{opacity:0}
+#radioName{font-family:var(--f-display);font-size:30px;color:var(--rc);letter-spacing:.03em}
+#radioSong{font-size:17px;letter-spacing:.06em;color:var(--chalk);max-width:min(80vw,640px);margin:2px auto 0}
+#fade{position:fixed;inset:0;background:#000;z-index:30;pointer-events:none;opacity:0;transition:opacity .6s}
+
+/* Panels */
+.panel{position:fixed;z-index:20;background:var(--panel);backdrop-filter:blur(10px);border-left:1px solid var(--line)}
+#shop{top:0;right:0;bottom:0;width:min(440px,100vw);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+#shopHead{padding:22px 22px 10px}
+#shopKicker{font-size:13px;letter-spacing:.24em;color:var(--sodium);text-transform:uppercase;font-family:var(--f-ui);font-weight:700}
+#shopTitle{font-family:var(--f-display);font-size:40px;line-height:1;margin:4px 0 4px;text-wrap:balance}
+#shopSub{font-size:14px;color:var(--mute)}
+#shopTabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 22px 12px;border-bottom:1px solid var(--line)}
+.tab{background:transparent;border:1px solid var(--line);color:var(--mute);padding:6px 11px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;font-weight:600}
+.tab.on{background:var(--sodium);border-color:var(--sodium);color:#140a00}
+#shopBody{flex:1;overflow-y:auto;padding:12px 22px 22px;min-height:0}
+#shopFoot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btn{background:var(--sodium);color:#160b00;border:0;padding:10px 18px;font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-radius:2px}
+.btn.ghost{background:transparent;color:var(--chalk);border:1px solid rgba(255,255,255,.25)}
+.btn:hover{filter:brightness(1.1)}
+.group{margin:6px 0 16px}
+.group h4{margin:0 0 8px;font-family:var(--f-ui);font-size:14px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;font-weight:600}
+.items{display:grid;grid-template-columns:1fr;gap:6px}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel2);border:1px solid var(--line);padding:9px 12px;cursor:pointer;border-radius:3px;text-align:left;color:var(--chalk);font-family:var(--f-body);width:100%}
+.item:hover{border-color:rgba(255,138,31,.6)}
+.item.on{border-color:var(--sodium);box-shadow:inset 3px 0 0 var(--sodium)}
+.item .nm{font-weight:600;font-size:15px}
+.item .br{font-family:var(--f-ui);font-size:12px;letter-spacing:.16em;color:var(--sodium2);text-transform:uppercase}
+.item .ds{grid-column:1/2;font-size:12.5px;color:var(--mute)}
+.item .pr{grid-row:1/3;grid-column:2;font-family:var(--f-ui);font-weight:700;font-size:13px;letter-spacing:.12em;color:var(--good)}
+.item.on .pr{color:var(--sodium)}
+.swatches{display:flex;flex-wrap:wrap;gap:7px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;padding:0}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--sodium)}
+.stats{display:grid;grid-template-columns:90px 1fr 40px;gap:5px 10px;align-items:center;font-family:var(--f-ui);font-size:14px;letter-spacing:.06em;margin:4px 0 14px}
+.bar{height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sodium),var(--sodium2))}
+.stats b{text-align:right;font-variant-numeric:tabular-nums;color:var(--chalk)}
+.txt{width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);color:var(--chalk);padding:9px 10px;font-size:15px;font-family:var(--f-body)}
+.note{font-size:12.5px;color:var(--mute);line-height:1.45;margin:8px 0}
+
+/* Title */
+#title{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(40px + env(safe-area-inset-top,0px)) calc(48px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px),5vw);padding-right:max(16px,env(safe-area-inset-right,0px));background:linear-gradient(90deg,rgba(8,9,13,.92) 0%,rgba(8,9,13,.55) 45%,rgba(8,9,13,0) 75%)}
+#logo{font-family:var(--f-display);font-size:clamp(64px,13vw,170px);line-height:.82;letter-spacing:-.01em;margin:0;text-transform:uppercase}
+#logo span{color:var(--sodium);display:block;font-size:.32em;letter-spacing:.12em;line-height:1.3}
+#tagline{font-size:18px;color:#c8c4bb;max-width:520px;margin:14px 0 26px;line-height:1.45}
+#titleBtns{display:flex;flex-wrap:wrap;gap:10px}
+#titleFoot{margin-top:26px;font-family:var(--f-ui);letter-spacing:.14em;font-size:13px;color:var(--mute);text-transform:uppercase}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;z-index:22;background:rgba(6,7,10,.86);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet{width:min(920px,100%);max-height:88vh;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);padding:26px}
+.sheet h2{font-family:var(--f-display);font-size:42px;margin:0 0 4px;font-weight:400}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 28px;margin-top:16px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:center;font-size:15px}
+.keys .kbd{justify-self:start}
+.keys h4{grid-column:1/3;margin:10px 0 0;font-family:var(--f-ui);letter-spacing:.2em;color:var(--sodium);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.row label{font-family:var(--f-ui);letter-spacing:.1em;text-transform:uppercase;font-size:15px;min-width:130px}
+input[type=range]{accent-color:var(--sodium);flex:1;min-width:140px}
+select{background:var(--panel);color:var(--chalk);border:1px solid var(--line);padding:6px;font-family:var(--f-body)}
+
+#mapOv{position:fixed;inset:0;z-index:21;background:#0c0f14;display:flex;flex-direction:column}
+#mapCanvas{flex:1;width:100%;min-height:0;cursor:crosshair}
+#mapBar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);font-family:var(--f-ui);letter-spacing:.08em;font-size:15px}
+#mapBar .lg{display:flex;align-items:center;gap:6px}
+#mapBar .dot{width:12px;height:12px;border-radius:50%}
+#mapTitle{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));font-family:var(--f-display);font-size:34px;pointer-events:none}
+#mapTitle small{display:block;font-family:var(--f-ui);font-size:14px;letter-spacing:.14em;color:var(--mute)}
+
+#editorBar{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#editorBar .tab{font-size:14px}
+#editorInfo{font-family:var(--f-ui);letter-spacing:.08em;color:var(--mute);font-size:14px;flex-basis:100%}
+/* touch controls */
+#touch{position:fixed;inset:0;z-index:7;pointer-events:none}
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(10,12,18,.35);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,138,31,.85);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,12,18,.5);color:#fff;font-family:var(--f-ui);font-weight:700;font-size:13px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;width:62px;height:62px;user-select:none;-webkit-user-select:none}
+.tb.on{background:rgba(255,138,31,.85);color:#160b00}
+.tb.big{width:88px;height:88px;font-size:17px;background:rgba(255,138,31,.75);color:#160b00}
+.tb.sm{width:58px;height:46px;font-size:11px;border-radius:12px}
+#touchTop{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px}
+#touchTop .tb{position:static}
+body.touch #mini{width:120px;height:120px;left:auto;right:max(82px,env(safe-area-inset-right,0px));bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
+body.touch #hudTR,body.touch #helpHint,body.touch #miniHint{display:none}
+body.touch #hudBR{right:auto;left:50%;transform:translateX(-50%);bottom:calc(250px + env(safe-area-inset-bottom,0px));text-align:center}
+body.touch #speed{font-size:34px}
+body.touch #combo{bottom:calc(250px + env(safe-area-inset-bottom,0px))}
+body.touch #prompt{top:auto;bottom:calc(300px + env(safe-area-inset-bottom,0px));font-size:18px}
+@media (max-width:640px){#mini{width:130px;height:130px}#speed{font-size:44px}#score{font-size:28px}.toast{font-size:32px}#comboScore{font-size:32px}}
+@media (prefers-reduced-motion:reduce){.toast{animation-duration:2.2s}}
+</style>
+
+<div id="game" tabindex="0"></div>
+<div id="drunkFx"></div>
+<div id="fade"></div>
+
+<div class="hud hidden" id="hudTL"><div id="score"><small>SKÓRE</small><span id="scoreVal">0</span></div><div id="loc">Náměstí</div><div id="pname"></div></div>
+<div class="hud hidden" id="hudTR">
+  <div class="chip" id="clock">Čas <b id="clockVal">17:30</b></div>
+  <div class="chip" id="promile">Promile <b id="promileVal">0.0 ‰</b></div>
+  <div class="chip" id="weaponChip">Zbraň <b id="weaponVal">Pěsti</b></div>
+  <div class="chip" id="bestChip">Nejlepší kombo <b id="bestVal">0</b></div>
+</div>
+<div class="hud hidden" id="hudBR"><div id="speed">0<span>KM/H</span></div><div id="rideName">Envy Prodigy</div></div>
+<div class="hud hidden" id="mini"><canvas id="miniCanvas" width="380" height="380"></canvas><div id="miniHint">M — MAPA</div></div>
+<div class="hud hidden" id="combo"><div id="comboTricks"></div><div id="comboScore"></div></div>
+<div class="hud hidden" id="balance"><i id="balanceNeedle"></i></div>
+<div class="hud hidden" id="prompt"></div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="bubbles"></div>
+<div id="radio" class="hidden"><div id="radioName"></div><div id="radioSong"></div></div>
+<div class="hud hidden" id="helpHint">H — OVLÁDÁNÍ · ESC — MENU · M — MAPA · N — RÁDIO</div>
+<div class="hud hidden" id="crosshair"></div>
+<div id="touch" class="hidden">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tb big" data-hold="jump" style="right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px))">SKOK</button>
+  <button class="tb" data-hold="J" style="right:calc(118px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px))">WHIP</button>
+  <button class="tb" data-hold="K" style="right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(94px + env(safe-area-inset-bottom,0px))">BAR</button>
+  <button class="tb" data-hold="L" style="right:calc(50px + env(safe-area-inset-right,0px));bottom:calc(128px + env(safe-area-inset-bottom,0px))">RUCE</button>
+  <button class="tb sm" data-hold="flip" style="right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(206px + env(safe-area-inset-bottom,0px))">SALTO</button>
+  <button class="tb" data-hold="I" style="right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px))">GRIND</button>
+  <button class="tb sm" data-hold="Q" style="right:calc(176px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px))">MANUAL</button>
+  <button class="tb sm" data-hold="boost" style="left:calc(90px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">TURBO</button>
+  <button class="tb sm" data-hold="fire" style="left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">ÚTOK</button>
+  <div id="touchTop">
+    <button class="tb sm" data-tap="menu">MENU</button>
+    <button class="tb sm" data-tap="map">MAPA</button>
+    <button class="tb sm" data-tap="radio">RÁDIO</button>
+    <button class="tb sm" data-tap="cam">KAMERA</button>
+    <button class="tb sm" data-tap="reset">ZPĚT</button>
+    <button class="tb sm" data-tap="fly">LÉTAT</button>
+    <button class="tb sm" data-tap="slow">SLOW</button>
+    <button class="tb sm" data-tap="weapon">ZBRAŇ</button>
+  </div>
+</div>
+
+<section id="title">
+  <h1 id="logo"><span>RG Studio uvádí · RG City</span>Koloběsi</h1>
+  <p id="tagline">Vítej v RG City. Jsi Robin Gazdík na koloběžce RG Monster, se psy Mikeym a Bonou. Jezdi, skákej, grinduj.</p>
+  <div id="titleBtns">
+    <button class="btn" id="btnPlay">Hrát</button>
+    <button class="btn ghost" id="btnChar">Postava</button>
+    <button class="btn ghost" id="btnGarage">Garáž</button>
+    <button class="btn ghost" id="btnHelp">Ovládání</button>
+  </div>
+  <div id="titleFoot">Klávesnice + myš · gamepad · pracovní název</div>
+</section>
+
+<aside class="panel hidden" id="shop">
+  <div id="shopHead"><div id="shopKicker">Obchod</div><div id="shopTitle">Garáž</div><div id="shopSub"></div></div>
+  <div id="shopTabs"></div>
+  <div id="shopBody"></div>
+  <div id="shopFoot"><span class="note" id="shopHint">Tahem myši otáčíš pohled</span><button class="btn" id="shopClose">Hotovo</button></div>
+</aside>
+
+<div class="overlay hidden" id="helpOv"><div class="sheet">
+  <h2>Ovládání</h2>
+  <div class="cols">
+    <div class="keys">
+      <h4>JÍZDA</h4>
+      <span class="kbd">W</span><span>Odraz / plyn</span>
+      <span class="kbd">S</span><span>Brzda / couvání</span>
+      <span class="kbd">A D</span><span>Zatáčení</span>
+      <span class="kbd">Shift</span><span>Turbo (elektro) / rychlý odraz</span>
+      <span class="kbd">Mezerník</span><span>Krátce = skok · drž do plna = SUPER HOP (výška na 2–3 salta)</span>
+      <span class="kbd">Q</span><span>Manual (drž), balancuj W/S</span>
+      <span class="kbd">R</span><span>Obnovit pozici</span>
+      <span class="kbd">Myš</span><span>Klik = zamknout kameru, pohyb = rozhlížení</span>
+    </div>
+    <div class="keys">
+      <h4>VE VZDUCHU</h4>
+      <span class="kbd">A D</span><span>Rotace 180 / 360 / 540…</span>
+      <span class="kbd">W S</span><span>Frontflip / backflip (zmáčkni až ve vzduchu)</span>
+      <span class="kbd">J</span><span>Tailwhip · +W double · +S heelwhip · +A/D fingerwhip</span>
+      <span class="kbd">K</span><span>Barspin · +W double · +S bri flip · +A/D scooter flip</span>
+      <span class="kbd">L</span><span>Drž: no hander · +W superman · +S can-can · +A/D nothing</span>
+      <span class="kbd">I</span><span>Grind u zábradlí / hrany (A D balanc)</span>
+    </div>
+    <div class="keys">
+      <h4>MĚSTO</h4>
+      <span class="kbd">E</span><span>Vstoupit do obchodu / editoru</span>
+      <span class="kbd">M</span><span>Mapa (klik = cíl, dvojklik na místo = přesun)</span>
+      <span class="kbd">F</span><span>Útok vybranou zbraní</span>
+      <span class="kbd">1–9</span><span>Zbraně: nůž, superpěsti, pistole, pálka, hokejka, paintball, voda, paralyzér, polštář… (další přes ZBRAŇ)</span>
+      <span class="kbd">G</span><span>Létání (mezerník nahoru, Q dolů)</span>
+      <span class="kbd">X</span><span>Zpomalení času</span>
+      <span class="kbd">C</span><span>Kamera blízko / daleko</span>
+      <span class="kbd">N</span><span>Přepnout rádio</span>
+      <span class="kbd">Esc</span><span>Menu a nastavení</span>
+    </div>
+  </div>
+  <p class="note">Kombo trvá, dokud nedopadneš na zem. Manual po dopadu (drž Q) kombo prodlouží. Opilost ztěžuje řízení i balanc — v reálu nikdy, ve hře klidně.</p>
+  <div class="row"><button class="btn" id="helpClose">Zpět</button></div>
+</div></div>
+
+<div class="overlay hidden" id="pauseOv"><div class="sheet">
+  <h2>Pauza</h2>
+  <div class="row"><label for="qSel">Grafika</label><select id="qSel"><option value="high">Vysoká (filmové barvy, stíny 4K)</option><option value="mid">Střední (doporučeno)</option><option value="low">Nízká (slabší PC)</option></select></div>
+  <div class="row hidden"><label for="timeR">Denní doba</label><input type="range" id="timeR" min="0" max="24" step="0.25"><span id="timeLbl" class="chip">17:30</span></div>
+  <div class="row hidden"><label for="flowChk">Plynutí času</label><input type="checkbox" id="flowChk"></div>
+  <div class="row hidden"><label for="wSel">Počasí</label><select id="wSel"><option value="clear">Jasno</option><option value="rain">Déšť (mokré silnice)</option><option value="fog">Mlha</option></select></div>
+  <div class="row"><label for="radR">Rádio</label><input type="range" id="radR" min="0" max="1" step="0.05"><button class="btn ghost" id="radNext">Další stanice (N)</button></div>
+  <div class="row"><label for="immChk">Nesmrtelnost</label><input type="checkbox" id="immChk"><span class="note">Nárazy do aut, zdí a tvrdé dopady tě neshodí</span></div>
+  <div class="row"><label for="voiceChk">Hlasy postav</label><input type="checkbox" id="voiceChk"><span class="note">Čeština hlasem prohlížeče — nejlépe v Edge nebo Chrome na Windows</span></div>
+  <div class="row"><label for="volR">Hlasitost</label><input type="range" id="volR" min="0" max="1" step="0.05"></div>
+  <div class="row"><label for="sensR">Citlivost myši</label><input type="range" id="sensR" min="0.3" max="2.5" step="0.05"></div>
+  <div class="row"><label for="pedR">Chodci</label><input type="range" id="pedR" min="0" max="90" step="5"><span id="pedLbl" class="chip">45</span></div>
+  <p class="note" id="diag" style="word-break:break-word"></p>
+  <div class="row">
+    <button class="btn" id="resume">Pokračovat</button>
+    <button class="btn ghost" id="pChar">Postava</button>
+    <button class="btn ghost" id="pGarage">Garáž</button>
+    <button class="btn ghost" id="pHelp">Ovládání</button>
+    <button class="btn ghost" id="pSober">Vystřízlivět</button>
+  </div>
+</div></div>
+
+<div id="mapOv" class="hidden">
+  <canvas id="mapCanvas"></canvas>
+  <div id="mapTitle">RG City<small>TAH = POSUN · KLIK = CÍL · DVOJKLIK (NA MOBILU ŤUK) NA MÍSTO = PŘESUN</small></div>
+  <div id="mapBar">
+    <span class="lg"><i class="dot" style="background:#ff8a1f"></i>Ty</span>
+    <span class="lg"><i class="dot" style="background:#3ee6ff"></i>Skatepark / spot</span>
+    <span class="lg"><i class="dot" style="background:#ffd23f"></i>Obchod</span>
+    <span class="lg"><i class="dot" style="background:#59e38f"></i>Tvůj park</span>
+    <span class="lg"><i class="dot" style="background:#ff3b5c"></i>Cíl</span>
+    <span style="flex:1"></span>
+    <button class="btn ghost" id="mapClear">Zrušit cíl</button>
+    <button class="btn" id="mapClose">Zavřít (M)</button>
+  </div>
+</div>
+
+<div id="editorBar" class="hidden">
+  <div id="editorInfo">EDITOR PARKU · klik = postavit · pravý klik = smazat · R = otočit · WASD = posun kamery · kolečko = zoom</div>
+  <div id="editorPieces" style="display:contents"></div>
+  <span style="flex:1"></span>
+  <button class="btn ghost" id="edClear">Vyčistit</button>
+  <button class="btn" id="edDone">Hotovo a jezdit</button>
+</div>
