@@ -71,6 +71,7 @@ function buildPlayerRig() {
   P.ch = ch; P.scooter = scooter; P.sc = sc; P.setup = setup;
   P.stats = computeStats(sc, setup);
   setWeaponProp();
+  if (P.onFoot) { P.scooter.root.visible = false; if (PARK.mesh) refreshParked(PARK.x, PARK.z, PARK.yaw); }
   $('#rideName').textContent = sc.brand + ' ' + sc.name;
   const cc = typeof currentChar === 'function' ? currentChar() : null; const pn = document.getElementById('pname'); if (pn) pn.textContent = cc ? cc.nick + ' · ' + cc.name : '';
 }
@@ -105,6 +106,7 @@ function toast(text, cls = '') {
 
 /* ---------- combo ---------- */
 function addTrick(name, pts) {
+  questEvent('trick', 1, name);
   const n = P.comboRepeat[name] = (P.comboRepeat[name] || 0) + 1;
   const val = Math.round(pts * Math.pow(0.75, n - 1));
   P.combo.push({ name, pts: val });
@@ -114,7 +116,7 @@ function comboValue() { const s = P.combo.reduce((a, t) => a + t.pts, 0); return
 function bankCombo() {
   if (!P.combo.length) return;
   const [s, m] = comboValue(), tot = s * m;
-  P.score += tot; PROFILE.total = P.score;
+  P.score += tot; PROFILE.total = P.score; questEvent('combo', tot);
   if (tot > P.best) { P.best = tot; PROFILE.best = tot; if (tot > 2000) toast('NOVÝ REKORD!', 'good'); }
   toast('+' + fmt(tot), 'good'); AUDIO.ding(Math.min(4, m));
   P.happyT = 1.8;
@@ -366,6 +368,7 @@ function handleTrickInput() {
   }
 }
 function land() {
+  if (P.onFoot) { P.state = 'ground'; P.air = null; P.vyF = 0; P.fAir = false; return; }
   const A = P.air, st = P.stats;
   const [gx, gz] = gradAt(P.x, P.z);
   const vh = Math.hypot(P.vx, P.vz);
@@ -514,16 +517,26 @@ function checkActors() {
 const PROJ = [], SPLATS = [];
 function attack() {
   const w = WEAPONS.find(x => x.id === PROFILE.weapon) || WEAPONS[0];
-  P.attackAnim = .35; P.attackT = w.kind === 'gun' ? (w.id === 'water' || w.id === 'confetti' ? .08 : w.id === 'fireball' ? .35 : .22) : w.kind === 'bolt' ? .5 : .45;
+  P.attackAnim = .35; P.attackT = w.kind === 'flame' ? .05 : w.kind === 'gun' ? (w.id === 'smg' ? .075 : w.id === 'star' ? .3 : w.id === 'water' || w.id === 'confetti' ? .08 : w.id === 'fireball' ? .35 : .22) : w.kind === 'bolt' ? .5 : .45;
   const fwd = new THREE.Vector3(); CAMERA.getWorldDirection(fwd);
+  if (P.onFoot) fwd.set(Math.sin(P.yaw), .03, Math.cos(P.yaw));
+  if (w.kind === 'flame') {
+    AUDIO.blip(110 + Math.random() * 40, .06, 'sawtooth', .05, -20);
+    const ox = P.x + fwd.x * .9, oy = P.y + 1.2, oz = P.z + fwd.z * .9;
+    for (let k = 0; k < 5; k++) { const sp = 7 + Math.random() * 5; emit(PFX.add, ox, oy, oz, fwd.x * sp + (Math.random() - .5) * 2, (Math.random() - .4) * 1.5, fwd.z * sp + (Math.random() - .5) * 2, .45 + Math.random() * .3, .5, Math.random() < .5 ? '#ff7a1a' : '#ffd23f', -.5, 1.2); }
+    const hl0 = Math.hypot(fwd.x, fwd.z) || 1;
+    for (const p of W.peds) { if (p.state === 'corpse') continue; const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > w.range || d < .1) continue; if ((dx * fwd.x + dz * fwd.z) / (d * hl0) < .8) continue; p.burnT = 5; if (p.state !== 'down' && !(p.flameU > performance.now())) { p.flameU = performance.now() + 1200; knockPed(p, Math.atan2(dx, dz), 1.4); } }
+    return;
+  }
   if (w.kind === 'gun') {
-    const col = w.id === 'pistol' ? '#ffd27a' : w.id === 'water' ? '#7fd8ff' : w.id === 'fireball' ? '#ff7a1a' : pick(['#ff2bd6', '#f6c600', '#59e38f', '#19c3ff', '#ff6a00']);
+    const col = w.id === 'pistol' || w.id === 'smg' ? '#ffd27a' : w.id === 'star' ? '#dfe6ee' : w.id === 'water' ? '#7fd8ff' : w.id === 'fireball' ? '#ff7a1a' : pick(['#ff2bd6', '#f6c600', '#59e38f', '#19c3ff', '#ff6a00']);
     const m = new THREE.Mesh(geo('proj', () => new THREE.SphereGeometry(.05, 8, 6)), mat(col, .3, 0, { emissive: col, emissiveIntensity: .4 }));
     if (w.id === 'fireball') m.scale.setScalar(4);
     const o = new THREE.Vector3(P.x, P.y + 1.4, P.z).addScaledVector(fwd, .6);
     m.position.copy(o); SCENE.add(m);
-    PROJ.push({ m, v: fwd.clone().multiplyScalar(w.id === 'water' ? 16 : w.id === 'fireball' ? 32 : w.id === 'pistol' ? 85 : 45).add(new THREE.Vector3(P.vx || Math.sin(P.yaw) * P.V, 0, P.vz || Math.cos(P.yaw) * P.V)), life: 2, col, water: w.id === 'water', fire: w.id === 'fireball', confetti: w.id === 'confetti', pistol: w.id === 'pistol' });
-    w.id === 'pistol' ? (AUDIO.thud(.35), AUDIO.blip(160, .08, 'square', .12, -100)) : w.id === 'water' ? AUDIO.blip(900, .04, 'sine', .03) : AUDIO.pew();
+    PROJ.push({ m, v: fwd.clone().multiplyScalar(w.id === 'water' ? 16 : w.id === 'fireball' ? 32 : w.id === 'pistol' || w.id === 'smg' ? 85 : w.id === 'star' ? 38 : 45).add(new THREE.Vector3(P.vx || Math.sin(P.yaw) * P.V, 0, P.vz || Math.cos(P.yaw) * P.V)), life: 2, col, water: w.id === 'water', fire: w.id === 'fireball', confetti: w.id === 'confetti', pistol: w.id === 'pistol' || w.id === 'smg', star: w.id === 'star' });
+    if (w.id === 'star') m.scale.set(5, .4, 5);
+    w.id === 'pistol' || w.id === 'smg' ? (AUDIO.thud(.35), AUDIO.blip(160, .08, 'square', .12, -100)) : w.id === 'star' ? AUDIO.whoosh() : w.id === 'water' ? AUDIO.blip(900, .04, 'sine', .03) : AUDIO.pew();
     return;
   }
   // melee / taser: pick ped in front
@@ -574,12 +587,14 @@ function say(p, text) {
 function updateProjectiles(dt) {
   for (let i = PROJ.length - 1; i >= 0; i--) {
     const pr = PROJ[i]; pr.life -= dt; pr.v.y -= (pr.water ? 9 : pr.fire ? 0 : 3) * dt; pr.m.position.addScaledVector(pr.v, dt);
+    if (pr.star) pr.m.rotation.y += dt * 30;
     if (pr.fire) for (let k = 0; k < 2; k++) emit(PFX.add, pr.m.position.x, pr.m.position.y, pr.m.position.z, (Math.random() - .5), (Math.random() - .5) + .5, (Math.random() - .5), .35, .35, Math.random() < .5 ? '#ff7a1a' : '#ffd23f', 0, -.5);
     if (pr.confetti && Math.random() < .5) emit(PFX.norm, pr.m.position.x, pr.m.position.y, pr.m.position.z, 0, 0, 0, .6, .06, pick(['#ff2bd6', '#ffd23f', '#3ee6ff']), 3);
     const p3 = pr.m.position; let done = pr.life <= 0;
     for (const p of W.peds) {
       if (p.state !== 'corpse' && Math.abs(p.x - p3.x) < (pr.fire ? .7 : .4) && Math.abs(p.z - p3.z) < (pr.fire ? .7 : .4) && p3.y < 1.9 && p3.y > .1) {
         if (pr.confetti) { p.party = 5; say(p, pick(['Párty!', 'Jůůů!', 'Tancujem!'])); for (let k = 0; k < 10; k++) emit(PFX.norm, p3.x, p3.y, p3.z, (Math.random() - .5) * 3, Math.random() * 3, (Math.random() - .5) * 3, 1.2, .07, pick(['#ff2bd6', '#ffd23f', '#3ee6ff', '#59e38f']), 4); }
+        else if (pr.star) { knockPed(p, Math.atan2(pr.v.x, pr.v.z), 2); sparks(p3.x, p3.y, p3.z, 0, 0, 4); }
         else if (pr.pistol) { knockPed(p, Math.atan2(pr.v.x, pr.v.z), 1.6); sparks(p3.x, p3.y, p3.z, 0, 0, 6); }
         else if (pr.fire) { p.burnT = 5; knockPed(p, Math.atan2(pr.v.x, pr.v.z), 3); for (let k = 0; k < 20; k++) emit(PFX.add, p3.x, p3.y, p3.z, (Math.random() - .5) * 4, Math.random() * 4, (Math.random() - .5) * 4, .5, .4, '#ff8a2a', 2); }
         else if (pr.water) { p.state = 'flee'; p.t = 0; say(p, pick(['Hej!', 'Fuj, mokrý!', 'Nech toho!'])); }
@@ -589,7 +604,7 @@ function updateProjectiles(dt) {
     }
     if (!done && (p3.y < groundAt(p3.x, p3.z) || solidAt(p3.x, p3.z, p3.y))) {
       done = true;
-      if (pr.pistol) sparks(p3.x, p3.y, p3.z, 0, 0, 5);
+      if (pr.pistol || pr.star) sparks(p3.x, p3.y, p3.z, 0, 0, 5);
       else if (!pr.water) { const s = new THREE.Mesh(geo('splat', () => new THREE.CircleGeometry(.25, 10)), mat(pr.col, .6)); s.rotation.x = -Math.PI / 2; s.position.set(p3.x, groundAt(p3.x, p3.z) + .01, p3.z); s.scale.setScalar(.6 + Math.random()); SCENE.add(s); SPLATS.push(s); if (SPLATS.length > 150) SCENE.remove(SPLATS.shift()); }
     }
     if (done) { SCENE.remove(pr.m); PROJ.splice(i, 1); }

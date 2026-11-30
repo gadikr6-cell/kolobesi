@@ -188,7 +188,7 @@ function updateHud(dt) {
   // prompts
   let pr = '';
   if (UI.mode === 'play' && (P.state === 'ground')) {
-    for (const p of W.pois) if (p.r && Math.hypot(P.x - p.x, P.z - p.z) < p.r) { pr = `<kbd>E</kbd>${p.kind === 'lift' ? p.name : p.kind === 'park' ? 'Otevřít editor parku' : 'Vstoupit — ' + p.name}`; UI.nearPoi = p; break; }
+    for (const p of W.pois) if (p.r && Math.hypot(P.x - p.x, P.z - p.z) < p.r) { pr = `<kbd>E</kbd>${p.prompt ? p.prompt : p.kind === 'lift' ? p.name : p.kind === 'park' ? 'Otevřít editor parku' : 'Vstoupit — ' + p.name}`; UI.nearPoi = p; break; }
   }
   if (!pr) UI.nearPoi = null;
   if (UI.waypoint && !pr) { const d = Math.hypot(UI.waypoint.x - P.x, UI.waypoint.z - P.z); if (d < 8) { UI.waypoint = null; toast('Cíl dosažen', 'info'); } }

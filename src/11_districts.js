@@ -283,6 +283,7 @@ function dance(p, t) {
 const POWER = { slow: 0 };
 function toggleFly() {
   if (UI.mode !== 'play') return;
+  if (P.state === 'fly' && P.onFoot) { P.state = 'ground'; P.fAir = true; P.vyF = Math.min(P.vy, 0); P.V = Math.min(P.V, 6); if (P.rig.cape) P.rig.cape.visible = false; toast('Přistávání…', 'info'); return; }
   if (P.state === 'fly') { toAir(Math.sin(P.yaw) * P.V, P.vy, Math.cos(P.yaw) * P.V, false); P.air.regrabT = .3; toast('Přistávání…', 'info'); if (P.rig.cape) P.rig.cape.visible = false; return; }
   if (P.state === 'bail') return;
   P.state = 'fly'; P.trick = P.hold = P.grind = P.manual = null; P.air = null; P.vy = 4; P.V = Math.abs(P.V);

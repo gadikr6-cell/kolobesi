@@ -1,8 +1,8 @@
 /* ================= MAIN ================= */
 let RENDERER, CAMERA, SUN, HEMI, SKYDOME, STARS, NIGHTLIGHTS = [], WAYBEAM;
-const SETTINGS = { immortal: true, quality: 'mid', vol: .6, sens: 1, peds: 45, flow: false, weather: 'clear', radioVol: .5, station: 0, voices: true };
+const SETTINGS = { immortal: true, quality: 'mid', vol: .6, sens: 1, peds: 60, flow: false, weather: 'clear', radioVol: .5, station: 0, voices: true };
 const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
-function loadSettings() { let had = false; try { const s = localStorage.getItem('kolobesi.settings'); if (s) { had = true; Object.assign(SETTINGS, JSON.parse(s)); } } catch (e) { } if (!had && IS_TOUCH) { SETTINGS.quality = 'mid'; SETTINGS.peds = 25; } SETTINGS.weather = 'clear'; SETTINGS.flow = false; if (!SETTINGS.v6) { SETTINGS.v6 = true; if (SETTINGS.quality === 'high') SETTINGS.quality = 'mid'; } }
+function loadSettings() { let had = false; try { const s = localStorage.getItem('kolobesi.settings'); if (s) { had = true; Object.assign(SETTINGS, JSON.parse(s)); } } catch (e) { } if (!had && IS_TOUCH) { SETTINGS.quality = 'mid'; SETTINGS.peds = 30; } SETTINGS.weather = 'clear'; SETTINGS.flow = false; if (!SETTINGS.v6) { SETTINGS.v6 = true; if (SETTINGS.quality === 'high') SETTINGS.quality = 'mid'; } }
 function saveSettings() { try { localStorage.setItem('kolobesi.settings', JSON.stringify(SETTINGS)); } catch (e) { } }
 const CAM = { yaw: 0, pitch: .2, mYaw: 0, mPitch: 0, idle: 0, far: false, pos: new THREE.Vector3(), look: new THREE.Vector3() };
 
@@ -125,7 +125,8 @@ function init(hotData) {
   buildRGCity();
   loadPark();
   buildDistricts();
-  spawnPeds(SETTINGS.peds); spawnCars(22); spawnTrams(); spawnBuses();
+  buildInteriors(); buildShopDoors();
+  spawnPeds(SETTINGS.peds); spawnCars(22); spawnCopCars(); spawnTrams(); spawnBuses();
   initParticles(); initRain(); initFX(); SPEECH.init(); SPEECH.on = SETTINGS.voices;
   buildMapCanvas();
   WAYBEAM = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ff3b5c', transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -138,7 +139,7 @@ function init(hotData) {
   SKY.set(12.5);
   applyQuality(); AUDIO.setVol(SETTINGS.vol);
   addEventListener('resize', onResize);
-  bindInput(); initMapInput(); bindMenus(); initTouch();
+  bindInput(); initMapInput(); bindMenus(); initTouch(); initOnFoot(); $('#btnPlay').onclick = startGame;
   spawnDogs(); spawnFriends();
   if (!DIAG.mode) DIAG.mode = fxActive() ? 'plná grafika' : 'základní grafika'; showDiag();
   $('#weaponVal').textContent = (WEAPONS.find(w => w.id === PROFILE.weapon) || WEAPONS[0]).name;
@@ -404,7 +405,7 @@ function updateCamera(dt) {
   CAM.yaw += angDiff(CAM.yaw, ty) * (1 - Math.exp(-(P.state === 'air' ? 2.5 : 4.5) * dt));
   const yaw = CAM.yaw + CAM.mYaw + Math.PI;
   const sp = P.state === 'ground' ? Math.abs(P.V) : Math.hypot(P.vx, P.vz);
-  const dist = (CAM.far ? 6.6 : 4.4) + Math.min(sp, 25) * .05;
+  const dist = (P.onFoot ? (CAM.far ? 5.2 : 3.4) : (CAM.far ? 6.6 : 4.4)) + Math.min(sp, 25) * .05;
   const pitch = .2 + CAM.mPitch + (P.state === 'air' ? .05 : 0);
   const target = new THREE.Vector3(P.x, P.y + 1.35, P.z);
   let want = new THREE.Vector3(target.x + Math.sin(yaw) * dist * Math.cos(pitch), target.y + Math.sin(pitch) * dist + .35, target.z + Math.cos(yaw) * dist * Math.cos(pitch));
@@ -453,7 +454,7 @@ function loop(now) {
   $('#drunkFx').style.opacity = clamp(P.drunk / 2.5, 0, .9);
   RENDERER.domElement.style.filter = (!FX.on && P.drunk > .3) ? `blur(${Math.min(2.2, (P.drunk - .3) * .8).toFixed(2)}px) saturate(${1 + P.drunk * .25})` : '';
   updateCamera(dt);
-  updateRG(sdt, now / 1000);
+  updateRG(sdt, now / 1000); updateOnFoot(sdt, now / 1000);
   // sun follows player
   const fx = UI.mode === 'editor' ? ED.cam.x : P.x, fz = UI.mode === 'editor' ? ED.cam.z : P.z;
   SUN.position.set(fx + SKY.dir.x * 120, SKY.dir.y * 120, fz + SKY.dir.z * 120); SUN.target.position.set(fx, 0, fz); SUN.target.updateMatrixWorld();
