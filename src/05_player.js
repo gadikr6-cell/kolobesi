@@ -18,7 +18,7 @@ function rawInput() {
     l: !!(KEYS.KeyA || KEYS.ArrowLeft || g.l), r: !!(KEYS.KeyD || KEYS.ArrowRight || g.r),
     jump: !!(KEYS.Space || g.jump), boost: !!(KEYS.ShiftLeft || KEYS.ShiftRight || g.boost),
     J: !!(KEYS.KeyJ || g.J), K: !!(KEYS.KeyK || g.K), L: !!(KEYS.KeyL || g.L), I: !!(KEYS.KeyI || g.I),
-    Q: !!(KEYS.KeyQ || g.Q), ax: g.ax || 0, flip: !!g.flip,
+    Q: !!(KEYS.KeyQ || g.Q), ax: g.ax || 0, flip: !!g.flip, up: !!g.up,
   };
 }
 let INP = rawInput(), INP_PREV = INP;
@@ -197,9 +197,9 @@ function groundStep(dt, first) {
   const t = performance.now() / 1000;
   let steer = (INP.r ? 1 : 0) - (INP.l ? 1 : 0) + (INP.ax || 0);
   if (P.drunk > 0.05) steer += (Math.sin(t * 1.3) * .45 + Math.sin(t * 2.9 + 1) * .3 + Math.sin(t * .7 + 2) * .4) * Math.min(P.drunk, 3) * .28;
-  P.steerS = lerp(P.steerS, clamp(steer, -1.6, 1.6), 1 - Math.exp(-15 * dt));
+  P.steerS = lerp(P.steerS, clamp(steer, -1.6, 1.6), 1 - Math.exp(-(IS_TOUCH ? 9 : 12) * dt));
   const sp = Math.abs(P.V);
-  const rate = sp < 1 ? 2.2 : st.turn * 1.2 * (1 - Math.min(sp / (st.top * 1.6), 1) * .25);
+  const rate = sp < 1 ? 2.2 : st.turn * 1.15 * clamp(1.2 - sp / 32, .42, 1.1);
   const inManual = !!P.manual;
   P.yaw -= P.steerS * rate * dt * (P.V >= -0.2 ? 1 : -1) * (inManual ? .6 : 1);
   const [hx, hz] = dirOf(P.yaw);
@@ -210,10 +210,12 @@ function groundStep(dt, first) {
   else P.crouch = Math.max(0, P.crouch - dt * 6);
   // thrust
   const boost = INP.boost;
-  const top = st.top * (boost && elec ? 1.25 : 1) * (P.drunk > 1.5 ? .92 : 1);
+  const top = st.top * (elec ? (boost ? 1 : .5) : 1) * (P.drunk > 1.5 ? .92 : 1);
+  P.turbo = boost && elec && INP.f;
+  if (P.turbo && Math.random() < dt * 40) { const [bx, bz] = dirOf(P.yaw); emit(PFX.add, P.x - bx * .9, P.y + .3, P.z - bz * .9, -bx * 3 + (Math.random() - .5), .3, -bz * 3 + (Math.random() - .5), .3, .3, Math.random() < .5 ? '#3ee6ff' : '#9ef', 0, -.4); }
   P.throttle = 0; P.kicking = false;
   if (INP.f && !inManual) {
-    if (elec) { const k = P.V < top ? st.acc * (boost ? 1.35 : 1) * (1 - Math.pow(Math.max(0, P.V) / top, 2)) : 0; P.V += k * dt; P.throttle = 1; }
+    if (elec) { const k = P.V < top ? st.acc * (boost ? 1.3 : .6) * (1 - Math.pow(Math.max(0, P.V) / top, 2)) : 0; P.V += k * dt; P.throttle = 1; }
     else {
       P.kicking = true; const per = boost ? .4 : .5;
       P.kick = (P.kick + dt / per) % 1;
@@ -314,8 +316,9 @@ function airStep(dt, first) {
   if (!A.vert && steer) { const a = -steer * .7 * dt, c = Math.cos(a), s2 = Math.sin(a), vx = P.vx; P.vx = vx * c + P.vz * s2; P.vz = -vx * s2 + P.vz * c; }
   if (A.vert) { const need = Math.PI - A.auto; if (need > 0) { const step = Math.min(need, dt * Math.PI / Math.max(.35, P.vy > 0 ? (P.vy / GRAV) * 2 : .35)); P.yaw += step; A.auto += step; } }
   // flips (only keys pressed after takeoff)
-  if (pressed('f')) P.flipArmed.f = true; if (pressed('b')) P.flipArmed.b = true;
-  if (!INP.f) P.flipArmed.f = false; if (!INP.b) P.flipArmed.b = false;
+  const FK = IS_TOUCH ? 'up' : 'f';
+  if (pressed(FK)) P.flipArmed.f = true; if (pressed('b')) P.flipArmed.b = true;
+  if (!INP[FK]) P.flipArmed.f = false; if (!INP.b) P.flipArmed.b = false;
   if (!trickDir) { const fl = (P.flipArmed.f ? 1 : 0) - (P.flipArmed.b || INP.flip ? 1 : 0); A.flip += fl * 11 * dt * (0.8 + st.trick * .2); }
   if (!P.flipArmed.f && !P.flipArmed.b && !INP.flip) { // auto-finish the flip to the nearest full rotation
     const target = Math.abs(A.flip) < 1.2 ? 0 : Math.round(A.flip / TAU + (A.flipDir || 0) * .35) * TAU;
@@ -335,7 +338,7 @@ function airStep(dt, first) {
     if (vn > 9) { doBail('Náraz ve vzduchu'); return; }
   }
   // grind
-  if (INP.I && A.regrabT <= 0) { const g = findRail(false); if (g) { startGrind(g); return; } }
+  if ((INP.I || IS_TOUCH) && A.regrabT <= 0) { const g = findRail(false); if (g) { startGrind(g); return; } }
   // landing
   const gh = groundAt(P.x, P.z);
   if (P.y <= gh) {
@@ -350,7 +353,7 @@ function airStep(dt, first) {
 }
 function handleTrickInput() {
   const st = P.stats;
-  const dirW = INP.f, dirS = INP.b, dirAD = INP.l || INP.r;
+  const dirW = IS_TOUCH ? INP.up : INP.f, dirS = INP.b, dirAD = INP.l || INP.r;
   if (!P.trick) {
     let id = null;
     if (pressed('J')) id = dirW ? 'doublewhip' : dirS ? 'heelwhip' : dirAD ? 'fingerwhip' : 'tailwhip';
@@ -387,7 +390,7 @@ function land() {
   if (!bail && vn < -st.land && !SETTINGS.immortal) bail = 'Tvrdý dopad (' + Math.round(-vn * 3.6) + ' km/h)';
   if (bail) { P.vx = P.vx; doBail(bail); return; }
   P.state = 'ground'; P.V = Math.max(V, .5) * .97; P.vyG = 0; P.air = null;
-  AUDIO.thud(Math.min(.8, .2 - vn * .03));
+  AUDIO.thud(Math.min(.8, .2 - vn * .03)); if (IS_TOUCH && navigator.vibrate) try { navigator.vibrate(Math.min(40, 8 - vn * 2)); } catch (e) { }
   dustPuff(P.x, P.y, P.z, 10 + Math.min(20, Math.round(-vn * 1.5)), clamp(-vn / 7, .6, 2.2));
   // score air
   const n180 = Math.round(Math.abs(A.spin) / Math.PI);

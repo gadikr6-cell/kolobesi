@@ -134,11 +134,17 @@ select{background:var(--panel);color:var(--chalk);border:1px solid var(--line);p
 #editorInfo{font-family:var(--f-ui);letter-spacing:.08em;color:var(--mute);font-size:14px;flex-basis:100%}
 /* touch controls */
 #touch{position:fixed;inset:0;z-index:7;pointer-events:none}
-#stick{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(10,12,18,.35);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#stickZone{position:absolute;left:0;bottom:0;width:52%;height:62%;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;background:rgba(10,12,18,.28);border:2px solid rgba(255,255,255,.22);opacity:.55;transition:opacity .2s;pointer-events:none}
+#stick.on{opacity:1;transition:none}
+#stickHint{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(180px + env(safe-area-inset-bottom,0px));font-family:var(--f-ui);font-size:12px;letter-spacing:.08em;color:rgba(255,255,255,.6);text-shadow:0 1px 4px #000;pointer-events:none}
+.tb.mid{width:72px;height:72px;font-size:14px}
+.tb.turbo{border-color:#3ee6ff;color:#3ee6ff}.tb.turbo.on{background:#3ee6ff;color:#06222a}
+#hudBR.turbo #speed{color:#3ee6ff;text-shadow:0 0 18px rgba(62,230,255,.7)}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,138,31,.85);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,12,18,.5);color:#fff;font-family:var(--f-ui);font-weight:700;font-size:13px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;width:62px;height:62px;user-select:none;-webkit-user-select:none}
 .tb.on{background:rgba(255,138,31,.85);color:#160b00}
-.tb.big{width:88px;height:88px;font-size:17px;background:rgba(255,138,31,.75);color:#160b00}
+.tb.big{width:96px;height:96px;font-size:18px;background:rgba(255,138,31,.75);color:#160b00}
 .tb.sm{width:58px;height:46px;font-size:11px;border-radius:12px}
 #touchTop{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px}
 #touchTop .tb{position:static}
@@ -174,25 +180,21 @@ body.touch #prompt{top:auto;bottom:calc(300px + env(safe-area-inset-bottom,0px))
 <div class="hud hidden" id="helpHint">H — OVLÁDÁNÍ · ESC — MENU · M — MAPA · N — RÁDIO</div>
 <div class="hud hidden" id="crosshair"></div>
 <div id="touch" class="hidden">
-  <div id="stick"><div id="knob"></div></div>
-  <button class="tb big" data-hold="jump" style="right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px))">SKOK</button>
-  <button class="tb" data-hold="J" style="right:calc(118px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px))">WHIP</button>
-  <button class="tb" data-hold="K" style="right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(94px + env(safe-area-inset-bottom,0px))">BAR</button>
-  <button class="tb" data-hold="L" style="right:calc(50px + env(safe-area-inset-right,0px));bottom:calc(128px + env(safe-area-inset-bottom,0px))">RUCE</button>
-  <button class="tb sm" data-hold="flip" style="right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(206px + env(safe-area-inset-bottom,0px))">SALTO</button>
-  <button class="tb" data-hold="I" style="right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px))">GRIND</button>
-  <button class="tb sm" data-hold="Q" style="right:calc(176px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px))">MANUAL</button>
-  <button class="tb sm" data-hold="boost" style="left:calc(90px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">TURBO</button>
-  <button class="tb sm" data-hold="fire" style="left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">ÚTOK</button>
+  <div id="stickZone"><div id="stick"><div id="knob"></div></div><div id="stickHint">Polož palec kamkoli sem<br>drž = jedeš · do stran = zatáčíš · dolů = brzda</div></div>
+  <button class="tb big" data-hold="jump" style="right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px))">SKOK</button>
+  <button class="tb mid turbo" data-hold="boost" style="right:calc(130px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px))">TURBO</button>
+  <button class="tb mid" data-hold="J" style="right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px))">TRIK</button>
+  <button class="tb mid" data-hold="K" style="right:calc(124px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px))">BAR</button>
+  <button class="tb sm" data-hold="L" style="right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px))">RUCE</button>
+  <button class="tb sm" data-hold="fire" style="right:calc(28px + env(safe-area-inset-right,0px));bottom:calc(232px + env(safe-area-inset-bottom,0px))">ÚTOK</button>
   <div id="touchTop">
     <button class="tb sm" data-tap="menu">MENU</button>
     <button class="tb sm" data-tap="map">MAPA</button>
     <button class="tb sm" data-tap="radio">RÁDIO</button>
-    <button class="tb sm" data-tap="cam">KAMERA</button>
-    <button class="tb sm" data-tap="reset">ZPĚT</button>
+    <button class="tb sm" data-tap="weapon">ZBRAŇ</button>
     <button class="tb sm" data-tap="fly">LÉTAT</button>
     <button class="tb sm" data-tap="slow">SLOW</button>
-    <button class="tb sm" data-tap="weapon">ZBRAŇ</button>
+    <button class="tb sm" data-tap="reset">ZPĚT</button>
   </div>
 </div>
 
@@ -223,7 +225,7 @@ body.touch #prompt{top:auto;bottom:calc(300px + env(safe-area-inset-bottom,0px))
       <span class="kbd">W</span><span>Odraz / plyn</span>
       <span class="kbd">S</span><span>Brzda / couvání</span>
       <span class="kbd">A D</span><span>Zatáčení</span>
-      <span class="kbd">Shift</span><span>Turbo (elektro) / rychlý odraz</span>
+      <span class="kbd">Shift</span><span>TURBO: elektrokoloběžka jede na plný výkon (normálně na polovinu)</span>
       <span class="kbd">Mezerník</span><span>Krátce = skok · drž do plna = SUPER HOP (výška na 2–3 salta)</span>
       <span class="kbd">Q</span><span>Manual (drž), balancuj W/S</span>
       <span class="kbd">R</span><span>Obnovit pozici</span>

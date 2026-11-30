@@ -234,19 +234,26 @@ function initTouch() {
   if (!IS_TOUCH) return;
   document.body.classList.add('touch');
   const root = document.getElementById('touch');
-  const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+  const zone = document.getElementById('stickZone'), stick = document.getElementById('stick'), knob = document.getElementById('knob'), hint = document.getElementById('stickHint');
   let sid = null, ox = 0, oy = 0;
-  const R = 58;
-  const setStick = (dx, dy) => {
+  const R = 62, home = () => { stick.style.left = ''; stick.style.top = ''; stick.style.bottom = ''; };
+  const curve = v => Math.sign(v) * Math.pow(Math.abs(v), 1.6);
+  const setStick = (dx, dy, active) => {
     const l = Math.hypot(dx, dy), k = l > R ? R / l : 1; dx *= k; dy *= k;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     const nx = dx / R, ny = dy / R;
-    TOUCH.state.ax = Math.abs(nx) > .12 ? nx : 0; TOUCH.state.f = ny < -.3; TOUCH.state.b = ny > .55;
+    TOUCH.state.ax = Math.abs(nx) > .08 ? curve(nx) * 1.15 : 0;
+    TOUCH.state.f = !!active && ny < .45; TOUCH.state.b = !!active && ny > .55; TOUCH.state.up = !!active && ny < -.55;
   };
-  stick.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const t = e.changedTouches[0]; sid = t.identifier; const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; setStick(t.clientX - ox, t.clientY - oy); }, { passive: false });
-  stick.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === sid) setStick(t.clientX - ox, t.clientY - oy); }, { passive: false });
-  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; setStick(0, 0); } };
-  stick.addEventListener('touchend', endStick); stick.addEventListener('touchcancel', endStick);
+  zone.addEventListener('touchstart', e => {
+    e.preventDefault(); AUDIO.init(); if (sid !== null) return; const t = e.changedTouches[0]; sid = t.identifier;
+    const zr = zone.getBoundingClientRect(); ox = t.clientX; oy = t.clientY;
+    stick.style.left = (ox - zr.left - 70) + 'px'; stick.style.top = (oy - zr.top - 70) + 'px'; stick.style.bottom = 'auto';
+    stick.classList.add('on'); if (hint) hint.style.display = 'none'; setStick(0, 0, true);
+  }, { passive: false });
+  zone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) setStick(t.clientX - ox, t.clientY - oy, true); }, { passive: false });
+  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; setStick(0, 0, false); stick.classList.remove('on'); home(); } };
+  zone.addEventListener('touchend', endStick); zone.addEventListener('touchcancel', endStick);
   root.querySelectorAll('[data-hold]').forEach(b => {
     const k = b.dataset.hold;
     b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); TOUCH.state[k] = true; b.classList.add('on'); if (k === 'fire') KEYS.KeyF = true; }, { passive: false });
@@ -268,7 +275,8 @@ function startGame() {
   AUDIO.init();
   $('#title').classList.add('hidden'); UI.mode = 'play'; setHud(true);
   if (P.state === 'frozen') P.state = 'ground';
-  toast('Jeď! W = odraz · mezerník = skok · H = ovládání', 'info');
+  toast(IS_TOUCH ? 'Polož palec vlevo a jeď · SKOK vpravo · TURBO pro plný výkon' : 'Jeď! W = jízda · Shift = turbo · mezerník = skok · H = ovládání', 'info');
+  if (IS_TOUCH && innerHeight > innerWidth) setTimeout(() => toast('Tip: otoč telefon na šířku, uvidíš víc', 'info'), 2500);
 }
 function bindMenus() {
   $('#btnPlay').onclick = startGame;

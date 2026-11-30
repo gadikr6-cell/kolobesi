@@ -134,11 +134,17 @@ select{background:var(--panel);color:var(--chalk);border:1px solid var(--line);p
 #editorInfo{font-family:var(--f-ui);letter-spacing:.08em;color:var(--mute);font-size:14px;flex-basis:100%}
 /* touch controls */
 #touch{position:fixed;inset:0;z-index:7;pointer-events:none}
-#stick{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(10,12,18,.35);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#stickZone{position:absolute;left:0;bottom:0;width:52%;height:62%;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;background:rgba(10,12,18,.28);border:2px solid rgba(255,255,255,.22);opacity:.55;transition:opacity .2s;pointer-events:none}
+#stick.on{opacity:1;transition:none}
+#stickHint{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(180px + env(safe-area-inset-bottom,0px));font-family:var(--f-ui);font-size:12px;letter-spacing:.08em;color:rgba(255,255,255,.6);text-shadow:0 1px 4px #000;pointer-events:none}
+.tb.mid{width:72px;height:72px;font-size:14px}
+.tb.turbo{border-color:#3ee6ff;color:#3ee6ff}.tb.turbo.on{background:#3ee6ff;color:#06222a}
+#hudBR.turbo #speed{color:#3ee6ff;text-shadow:0 0 18px rgba(62,230,255,.7)}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,138,31,.85);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,12,18,.5);color:#fff;font-family:var(--f-ui);font-weight:700;font-size:13px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;width:62px;height:62px;user-select:none;-webkit-user-select:none}
 .tb.on{background:rgba(255,138,31,.85);color:#160b00}
-.tb.big{width:88px;height:88px;font-size:17px;background:rgba(255,138,31,.75);color:#160b00}
+.tb.big{width:96px;height:96px;font-size:18px;background:rgba(255,138,31,.75);color:#160b00}
 .tb.sm{width:58px;height:46px;font-size:11px;border-radius:12px}
 #touchTop{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px}
 #touchTop .tb{position:static}
@@ -174,25 +180,21 @@ body.touch #prompt{top:auto;bottom:calc(300px + env(safe-area-inset-bottom,0px))
 <div class="hud hidden" id="helpHint">H — OVLÁDÁNÍ · ESC — MENU · M — MAPA · N — RÁDIO</div>
 <div class="hud hidden" id="crosshair"></div>
 <div id="touch" class="hidden">
-  <div id="stick"><div id="knob"></div></div>
-  <button class="tb big" data-hold="jump" style="right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px))">SKOK</button>
-  <button class="tb" data-hold="J" style="right:calc(118px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px))">WHIP</button>
-  <button class="tb" data-hold="K" style="right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(94px + env(safe-area-inset-bottom,0px))">BAR</button>
-  <button class="tb" data-hold="L" style="right:calc(50px + env(safe-area-inset-right,0px));bottom:calc(128px + env(safe-area-inset-bottom,0px))">RUCE</button>
-  <button class="tb sm" data-hold="flip" style="right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(206px + env(safe-area-inset-bottom,0px))">SALTO</button>
-  <button class="tb" data-hold="I" style="right:calc(180px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px))">GRIND</button>
-  <button class="tb sm" data-hold="Q" style="right:calc(176px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px))">MANUAL</button>
-  <button class="tb sm" data-hold="boost" style="left:calc(90px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">TURBO</button>
-  <button class="tb sm" data-hold="fire" style="left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(188px + env(safe-area-inset-bottom,0px))">ÚTOK</button>
+  <div id="stickZone"><div id="stick"><div id="knob"></div></div><div id="stickHint">Polož palec kamkoli sem<br>drž = jedeš · do stran = zatáčíš · dolů = brzda</div></div>
+  <button class="tb big" data-hold="jump" style="right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px))">SKOK</button>
+  <button class="tb mid turbo" data-hold="boost" style="right:calc(130px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px))">TURBO</button>
+  <button class="tb mid" data-hold="J" style="right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px))">TRIK</button>
+  <button class="tb mid" data-hold="K" style="right:calc(124px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px))">BAR</button>
+  <button class="tb sm" data-hold="L" style="right:calc(108px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px))">RUCE</button>
+  <button class="tb sm" data-hold="fire" style="right:calc(28px + env(safe-area-inset-right,0px));bottom:calc(232px + env(safe-area-inset-bottom,0px))">ÚTOK</button>
   <div id="touchTop">
     <button class="tb sm" data-tap="menu">MENU</button>
     <button class="tb sm" data-tap="map">MAPA</button>
     <button class="tb sm" data-tap="radio">RÁDIO</button>
-    <button class="tb sm" data-tap="cam">KAMERA</button>
-    <button class="tb sm" data-tap="reset">ZPĚT</button>
+    <button class="tb sm" data-tap="weapon">ZBRAŇ</button>
     <button class="tb sm" data-tap="fly">LÉTAT</button>
     <button class="tb sm" data-tap="slow">SLOW</button>
-    <button class="tb sm" data-tap="weapon">ZBRAŇ</button>
+    <button class="tb sm" data-tap="reset">ZPĚT</button>
   </div>
 </div>
 
@@ -223,7 +225,7 @@ body.touch #prompt{top:auto;bottom:calc(300px + env(safe-area-inset-bottom,0px))
       <span class="kbd">W</span><span>Odraz / plyn</span>
       <span class="kbd">S</span><span>Brzda / couvání</span>
       <span class="kbd">A D</span><span>Zatáčení</span>
-      <span class="kbd">Shift</span><span>Turbo (elektro) / rychlý odraz</span>
+      <span class="kbd">Shift</span><span>TURBO: elektrokoloběžka jede na plný výkon (normálně na polovinu)</span>
       <span class="kbd">Mezerník</span><span>Krátce = skok · drž do plna = SUPER HOP (výška na 2–3 salta)</span>
       <span class="kbd">Q</span><span>Manual (drž), balancuj W/S</span>
       <span class="kbd">R</span><span>Obnovit pozici</span>
@@ -2013,7 +2015,7 @@ function rawInput() {
     l: !!(KEYS.KeyA || KEYS.ArrowLeft || g.l), r: !!(KEYS.KeyD || KEYS.ArrowRight || g.r),
     jump: !!(KEYS.Space || g.jump), boost: !!(KEYS.ShiftLeft || KEYS.ShiftRight || g.boost),
     J: !!(KEYS.KeyJ || g.J), K: !!(KEYS.KeyK || g.K), L: !!(KEYS.KeyL || g.L), I: !!(KEYS.KeyI || g.I),
-    Q: !!(KEYS.KeyQ || g.Q), ax: g.ax || 0, flip: !!g.flip,
+    Q: !!(KEYS.KeyQ || g.Q), ax: g.ax || 0, flip: !!g.flip, up: !!g.up,
   };
 }
 let INP = rawInput(), INP_PREV = INP;
@@ -2192,9 +2194,9 @@ function groundStep(dt, first) {
   const t = performance.now() / 1000;
   let steer = (INP.r ? 1 : 0) - (INP.l ? 1 : 0) + (INP.ax || 0);
   if (P.drunk > 0.05) steer += (Math.sin(t * 1.3) * .45 + Math.sin(t * 2.9 + 1) * .3 + Math.sin(t * .7 + 2) * .4) * Math.min(P.drunk, 3) * .28;
-  P.steerS = lerp(P.steerS, clamp(steer, -1.6, 1.6), 1 - Math.exp(-15 * dt));
+  P.steerS = lerp(P.steerS, clamp(steer, -1.6, 1.6), 1 - Math.exp(-(IS_TOUCH ? 9 : 12) * dt));
   const sp = Math.abs(P.V);
-  const rate = sp < 1 ? 2.2 : st.turn * 1.2 * (1 - Math.min(sp / (st.top * 1.6), 1) * .25);
+  const rate = sp < 1 ? 2.2 : st.turn * 1.15 * clamp(1.2 - sp / 32, .42, 1.1);
   const inManual = !!P.manual;
   P.yaw -= P.steerS * rate * dt * (P.V >= -0.2 ? 1 : -1) * (inManual ? .6 : 1);
   const [hx, hz] = dirOf(P.yaw);
@@ -2205,10 +2207,12 @@ function groundStep(dt, first) {
   else P.crouch = Math.max(0, P.crouch - dt * 6);
   // thrust
   const boost = INP.boost;
-  const top = st.top * (boost && elec ? 1.25 : 1) * (P.drunk > 1.5 ? .92 : 1);
+  const top = st.top * (elec ? (boost ? 1 : .5) : 1) * (P.drunk > 1.5 ? .92 : 1);
+  P.turbo = boost && elec && INP.f;
+  if (P.turbo && Math.random() < dt * 40) { const [bx, bz] = dirOf(P.yaw); emit(PFX.add, P.x - bx * .9, P.y + .3, P.z - bz * .9, -bx * 3 + (Math.random() - .5), .3, -bz * 3 + (Math.random() - .5), .3, .3, Math.random() < .5 ? '#3ee6ff' : '#9ef', 0, -.4); }
   P.throttle = 0; P.kicking = false;
   if (INP.f && !inManual) {
-    if (elec) { const k = P.V < top ? st.acc * (boost ? 1.35 : 1) * (1 - Math.pow(Math.max(0, P.V) / top, 2)) : 0; P.V += k * dt; P.throttle = 1; }
+    if (elec) { const k = P.V < top ? st.acc * (boost ? 1.3 : .6) * (1 - Math.pow(Math.max(0, P.V) / top, 2)) : 0; P.V += k * dt; P.throttle = 1; }
     else {
       P.kicking = true; const per = boost ? .4 : .5;
       P.kick = (P.kick + dt / per) % 1;
@@ -2309,8 +2313,9 @@ function airStep(dt, first) {
   if (!A.vert && steer) { const a = -steer * .7 * dt, c = Math.cos(a), s2 = Math.sin(a), vx = P.vx; P.vx = vx * c + P.vz * s2; P.vz = -vx * s2 + P.vz * c; }
   if (A.vert) { const need = Math.PI - A.auto; if (need > 0) { const step = Math.min(need, dt * Math.PI / Math.max(.35, P.vy > 0 ? (P.vy / GRAV) * 2 : .35)); P.yaw += step; A.auto += step; } }
   // flips (only keys pressed after takeoff)
-  if (pressed('f')) P.flipArmed.f = true; if (pressed('b')) P.flipArmed.b = true;
-  if (!INP.f) P.flipArmed.f = false; if (!INP.b) P.flipArmed.b = false;
+  const FK = IS_TOUCH ? 'up' : 'f';
+  if (pressed(FK)) P.flipArmed.f = true; if (pressed('b')) P.flipArmed.b = true;
+  if (!INP[FK]) P.flipArmed.f = false; if (!INP.b) P.flipArmed.b = false;
   if (!trickDir) { const fl = (P.flipArmed.f ? 1 : 0) - (P.flipArmed.b || INP.flip ? 1 : 0); A.flip += fl * 11 * dt * (0.8 + st.trick * .2); }
   if (!P.flipArmed.f && !P.flipArmed.b && !INP.flip) { // auto-finish the flip to the nearest full rotation
     const target = Math.abs(A.flip) < 1.2 ? 0 : Math.round(A.flip / TAU + (A.flipDir || 0) * .35) * TAU;
@@ -2330,7 +2335,7 @@ function airStep(dt, first) {
     if (vn > 9) { doBail('Náraz ve vzduchu'); return; }
   }
   // grind
-  if (INP.I && A.regrabT <= 0) { const g = findRail(false); if (g) { startGrind(g); return; } }
+  if ((INP.I || IS_TOUCH) && A.regrabT <= 0) { const g = findRail(false); if (g) { startGrind(g); return; } }
   // landing
   const gh = groundAt(P.x, P.z);
   if (P.y <= gh) {
@@ -2345,7 +2350,7 @@ function airStep(dt, first) {
 }
 function handleTrickInput() {
   const st = P.stats;
-  const dirW = INP.f, dirS = INP.b, dirAD = INP.l || INP.r;
+  const dirW = IS_TOUCH ? INP.up : INP.f, dirS = INP.b, dirAD = INP.l || INP.r;
   if (!P.trick) {
     let id = null;
     if (pressed('J')) id = dirW ? 'doublewhip' : dirS ? 'heelwhip' : dirAD ? 'fingerwhip' : 'tailwhip';
@@ -2382,7 +2387,7 @@ function land() {
   if (!bail && vn < -st.land && !SETTINGS.immortal) bail = 'Tvrdý dopad (' + Math.round(-vn * 3.6) + ' km/h)';
   if (bail) { P.vx = P.vx; doBail(bail); return; }
   P.state = 'ground'; P.V = Math.max(V, .5) * .97; P.vyG = 0; P.air = null;
-  AUDIO.thud(Math.min(.8, .2 - vn * .03));
+  AUDIO.thud(Math.min(.8, .2 - vn * .03)); if (IS_TOUCH && navigator.vibrate) try { navigator.vibrate(Math.min(40, 8 - vn * 2)); } catch (e) { }
   dustPuff(P.x, P.y, P.z, 10 + Math.min(20, Math.round(-vn * 1.5)), clamp(-vn / 7, .6, 2.2));
   // score air
   const n180 = Math.round(Math.abs(A.spin) / Math.PI);
@@ -2863,6 +2868,7 @@ function updateHud(dt) {
   hudT -= dt;
   const sp = P.state === 'ground' ? Math.abs(P.V) : P.state === 'air' ? Math.hypot(P.vx, P.vz) : P.state === 'grind' ? P.grind.speed : 0;
   $('#speed').firstChild.nodeValue = Math.round(sp * 3.6);
+  $('#hudBR').classList.toggle('turbo', !!P.turbo);
   // combo
   const cb = $('#combo');
   const live = [...P.combo];
@@ -3684,6 +3690,10 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
     const put = (kind, lx, ly, lz, sx, sy, sz, c, r, rx = 0) => { const [x, z] = P3(lx, lz); B.box(kind, x, y0 + ly, z, yaw, sx, sy, sz, c, r, rx); };
     const plane = (kind, lx, ly, lz, sx, sy, r) => { const [x, z] = P3(lx, lz); B.add(kind, PLANE(), MX(x, y0 + ly, z, yaw, sx, sy, 1), '#ffffff', r); };
     rgFacadeLogo(B, plane, fw, h, st, rnd);
+    // plinth and cornices / floor ledges
+    put('solid', 0, .45, .06, fw + .1, .9, .12, st === 'brick' ? '#5a2a1e' : st === 'glass' ? '#22262c' : '#8a857c');
+    put('solid', 0, h - .15, .12, fw + .3, .3, .26, st === 'glass' ? '#2a2e34' : st === 'brick' ? '#6e3426' : '#bdb6aa');
+    if (st === 'old' || st === 'panel') for (let fl = 1; fl < Math.min(nf, 9); fl++) put('solid', 0, fl * 3.2 - .02, .07, fw, .1, .14, st === 'old' ? '#cdb07c' : '#b9b3a8');
     // ambient occlusion strip on the ground
     { const [x, z] = P3(0, .75); B.add('ao', PLANE(), MX(x, y0 + .012, z, yaw, fw + 1.5, 1.5, 1, -Math.PI / 2), '#000'); }
     // ground floor
@@ -3700,6 +3710,9 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
         if (rnd() < .6) put('solid', 0, 2.95, .8, gw - .2, .07, 1.5, pick(AWN, rnd), null, .28);
       } else put('sign', 0, 3.6, .12, 4.5, .7, .1, '#fff', ATLAS.cells['shop' + (8 + Math.floor(rnd() * 8))]);
       put('solid', gw * .32, 1.15, .1, 1.1, 2.3, .06, '#1c1d20');
+    } else if (rnd() < .55 && fw > 8) {
+      put('solid', 0, .45, .55, fw - 2.5, .9, .8, '#2f5a2a');
+      for (let q = 0; q < Math.floor(fw / 1.4); q++) put('solid', -fw / 2 + 1.6 + q * 1.4, .95, .55 + (rnd() - .5) * .4, .16, .16, .16, pick(['#ff3b5c', '#ffd23f', '#f2f2f2', '#c77dff'], rnd));
     } else if (rnd() < .5) {
       plane('decal', (rnd() - .5) * (fw - 5), 1.3, .03, 3.4, 1.7, ATLAS.cells['tag' + Math.floor(rnd() * TAGS.length)]);
     }
@@ -3726,6 +3739,9 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
 /* ---------- street furniture for a block ---------- */
 function streetFurniture(B, i, j, kind, rnd) {
   const cx = blockCenter(i), cz = blockCenter(j), e = BLOCK / 2 - .9;
+  // light granite curb stones around the block and manholes on the road
+  for (const [x, z, sx, sz] of [[0, BLOCK / 2 - .15, BLOCK, .3], [0, -BLOCK / 2 + .15, BLOCK, .3], [BLOCK / 2 - .15, 0, .3, BLOCK], [-BLOCK / 2 + .15, 0, .3, BLOCK]]) B.box('solid', cx + x, CURB / 2 + .005, cz + z, 0, sx + .02, CURB + .02, sz + .02, '#b7b4ad');
+  for (let k = 0; k < 2; k++) { const s = rnd() < .5 ? 1 : -1, t = (rnd() - .5) * 40; const x = rnd() < .5 ? cx + t : cx + s * (BLOCK / 2 + 4), z = rnd() < .5 ? cz + s * (BLOCK / 2 + 4) : cz + t; B.cyl('metal', x, .012, z, .38, .02, '#2a2b2e'); }
   // corner street-name signs
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = cx + sx * (e - 1.4), z = cz + sz * (e - 1.4);
@@ -5032,19 +5048,26 @@ function initTouch() {
   if (!IS_TOUCH) return;
   document.body.classList.add('touch');
   const root = document.getElementById('touch');
-  const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+  const zone = document.getElementById('stickZone'), stick = document.getElementById('stick'), knob = document.getElementById('knob'), hint = document.getElementById('stickHint');
   let sid = null, ox = 0, oy = 0;
-  const R = 58;
-  const setStick = (dx, dy) => {
+  const R = 62, home = () => { stick.style.left = ''; stick.style.top = ''; stick.style.bottom = ''; };
+  const curve = v => Math.sign(v) * Math.pow(Math.abs(v), 1.6);
+  const setStick = (dx, dy, active) => {
     const l = Math.hypot(dx, dy), k = l > R ? R / l : 1; dx *= k; dy *= k;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     const nx = dx / R, ny = dy / R;
-    TOUCH.state.ax = Math.abs(nx) > .12 ? nx : 0; TOUCH.state.f = ny < -.3; TOUCH.state.b = ny > .55;
+    TOUCH.state.ax = Math.abs(nx) > .08 ? curve(nx) * 1.15 : 0;
+    TOUCH.state.f = !!active && ny < .45; TOUCH.state.b = !!active && ny > .55; TOUCH.state.up = !!active && ny < -.55;
   };
-  stick.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const t = e.changedTouches[0]; sid = t.identifier; const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; setStick(t.clientX - ox, t.clientY - oy); }, { passive: false });
-  stick.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === sid) setStick(t.clientX - ox, t.clientY - oy); }, { passive: false });
-  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; setStick(0, 0); } };
-  stick.addEventListener('touchend', endStick); stick.addEventListener('touchcancel', endStick);
+  zone.addEventListener('touchstart', e => {
+    e.preventDefault(); AUDIO.init(); if (sid !== null) return; const t = e.changedTouches[0]; sid = t.identifier;
+    const zr = zone.getBoundingClientRect(); ox = t.clientX; oy = t.clientY;
+    stick.style.left = (ox - zr.left - 70) + 'px'; stick.style.top = (oy - zr.top - 70) + 'px'; stick.style.bottom = 'auto';
+    stick.classList.add('on'); if (hint) hint.style.display = 'none'; setStick(0, 0, true);
+  }, { passive: false });
+  zone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) setStick(t.clientX - ox, t.clientY - oy, true); }, { passive: false });
+  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; setStick(0, 0, false); stick.classList.remove('on'); home(); } };
+  zone.addEventListener('touchend', endStick); zone.addEventListener('touchcancel', endStick);
   root.querySelectorAll('[data-hold]').forEach(b => {
     const k = b.dataset.hold;
     b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); TOUCH.state[k] = true; b.classList.add('on'); if (k === 'fire') KEYS.KeyF = true; }, { passive: false });
@@ -5066,7 +5089,8 @@ function startGame() {
   AUDIO.init();
   $('#title').classList.add('hidden'); UI.mode = 'play'; setHud(true);
   if (P.state === 'frozen') P.state = 'ground';
-  toast('Jeď! W = odraz · mezerník = skok · H = ovládání', 'info');
+  toast(IS_TOUCH ? 'Polož palec vlevo a jeď · SKOK vpravo · TURBO pro plný výkon' : 'Jeď! W = jízda · Shift = turbo · mezerník = skok · H = ovládání', 'info');
+  if (IS_TOUCH && innerHeight > innerWidth) setTimeout(() => toast('Tip: otoč telefon na šířku, uvidíš víc', 'info'), 2500);
 }
 function bindMenus() {
   $('#btnPlay').onclick = startGame;

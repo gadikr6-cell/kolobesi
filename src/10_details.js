@@ -134,6 +134,10 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
     const put = (kind, lx, ly, lz, sx, sy, sz, c, r, rx = 0) => { const [x, z] = P3(lx, lz); B.box(kind, x, y0 + ly, z, yaw, sx, sy, sz, c, r, rx); };
     const plane = (kind, lx, ly, lz, sx, sy, r) => { const [x, z] = P3(lx, lz); B.add(kind, PLANE(), MX(x, y0 + ly, z, yaw, sx, sy, 1), '#ffffff', r); };
     rgFacadeLogo(B, plane, fw, h, st, rnd);
+    // plinth and cornices / floor ledges
+    put('solid', 0, .45, .06, fw + .1, .9, .12, st === 'brick' ? '#5a2a1e' : st === 'glass' ? '#22262c' : '#8a857c');
+    put('solid', 0, h - .15, .12, fw + .3, .3, .26, st === 'glass' ? '#2a2e34' : st === 'brick' ? '#6e3426' : '#bdb6aa');
+    if (st === 'old' || st === 'panel') for (let fl = 1; fl < Math.min(nf, 9); fl++) put('solid', 0, fl * 3.2 - .02, .07, fw, .1, .14, st === 'old' ? '#cdb07c' : '#b9b3a8');
     // ambient occlusion strip on the ground
     { const [x, z] = P3(0, .75); B.add('ao', PLANE(), MX(x, y0 + .012, z, yaw, fw + 1.5, 1.5, 1, -Math.PI / 2), '#000'); }
     // ground floor
@@ -150,6 +154,9 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
         if (rnd() < .6) put('solid', 0, 2.95, .8, gw - .2, .07, 1.5, pick(AWN, rnd), null, .28);
       } else put('sign', 0, 3.6, .12, 4.5, .7, .1, '#fff', ATLAS.cells['shop' + (8 + Math.floor(rnd() * 8))]);
       put('solid', gw * .32, 1.15, .1, 1.1, 2.3, .06, '#1c1d20');
+    } else if (rnd() < .55 && fw > 8) {
+      put('solid', 0, .45, .55, fw - 2.5, .9, .8, '#2f5a2a');
+      for (let q = 0; q < Math.floor(fw / 1.4); q++) put('solid', -fw / 2 + 1.6 + q * 1.4, .95, .55 + (rnd() - .5) * .4, .16, .16, .16, pick(['#ff3b5c', '#ffd23f', '#f2f2f2', '#c77dff'], rnd));
     } else if (rnd() < .5) {
       plane('decal', (rnd() - .5) * (fw - 5), 1.3, .03, 3.4, 1.7, ATLAS.cells['tag' + Math.floor(rnd() * TAGS.length)]);
     }
@@ -176,6 +183,9 @@ function decorateBuilding(B, bx, bz, w, d, h, st, rnd, faces) {
 /* ---------- street furniture for a block ---------- */
 function streetFurniture(B, i, j, kind, rnd) {
   const cx = blockCenter(i), cz = blockCenter(j), e = BLOCK / 2 - .9;
+  // light granite curb stones around the block and manholes on the road
+  for (const [x, z, sx, sz] of [[0, BLOCK / 2 - .15, BLOCK, .3], [0, -BLOCK / 2 + .15, BLOCK, .3], [BLOCK / 2 - .15, 0, .3, BLOCK], [-BLOCK / 2 + .15, 0, .3, BLOCK]]) B.box('solid', cx + x, CURB / 2 + .005, cz + z, 0, sx + .02, CURB + .02, sz + .02, '#b7b4ad');
+  for (let k = 0; k < 2; k++) { const s = rnd() < .5 ? 1 : -1, t = (rnd() - .5) * 40; const x = rnd() < .5 ? cx + t : cx + s * (BLOCK / 2 + 4), z = rnd() < .5 ? cz + s * (BLOCK / 2 + 4) : cz + t; B.cyl('metal', x, .012, z, .38, .02, '#2a2b2e'); }
   // corner street-name signs
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = cx + sx * (e - 1.4), z = cz + sz * (e - 1.4);

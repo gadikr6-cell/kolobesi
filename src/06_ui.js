@@ -160,6 +160,7 @@ function updateHud(dt) {
   hudT -= dt;
   const sp = P.state === 'ground' ? Math.abs(P.V) : P.state === 'air' ? Math.hypot(P.vx, P.vz) : P.state === 'grind' ? P.grind.speed : 0;
   $('#speed').firstChild.nodeValue = Math.round(sp * 3.6);
+  $('#hudBR').classList.toggle('turbo', !!P.turbo);
   // combo
   const cb = $('#combo');
   const live = [...P.combo];
